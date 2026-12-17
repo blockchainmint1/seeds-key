@@ -17,8 +17,11 @@
 - Approved new-coin preparation complete on Key: preserved signer through a local wrapper around the verbatim SEEDS protocol, bounded future request paths, 1106-only boundaries and single POST, updated reference callers, exact crypto versions, HYPE/AVAX coverage, unchanged 16-family exports and Vault label. All 175 tests pass; desktop/phone synthetic wallet flows preserve held confirmation.
 - Independent auditor approved preparation `b7dfba9` and ran the built-output guard successfully; verified the pinned KMS key and real signed example. Owner-approved fixed-clock fixture/tamper/expiry tests and clear Vault pocket check complete; 179 tests pass.
 - Cross-project source check (2026-11-25): Vault `f4d7de00` has its active 40-path verifier and signed label; SEEDS `246101b3` verifies/stores/displays that label. Prior missing-pin, missing-label and missing-active-verifier code blockers are closed. HME Wallet checked at `d2e662bf`.
+- Friendlier own-wallet sign-in (2026-12-17): named wallet picker for every installed wallet, three-approval guide with live progress and Cancel, plain-English wallet errors, and open-in-wallet-app links plus copy-link for phones. Signed messages, pocket derivation and the hand-off are unchanged. WalletConnect declined by owner for now.
 
 ## Next
+
+- Real-device wallet test: MetaMask, Coinbase Wallet, Trust Wallet and Phantom on desktop and on iPhone/Android via the open-in-app links (does the link open the request, do all three approvals repeat, does the original Seeds screen finish); publish an honest compatibility list afterwards. Not published until the auditor reviews this change.
 
 - Current Vault compatibility APK — await its independent approval and release artifact/build-run evidence; active-verifier source work is complete, but its installed APK is not verified here.
 - Compatibility release coordination — await authorized production phone test of current reviewed builds, SEEDS final confirmation/readback and release authorization; check live headers/assets after publish. The preparation audit and built-output guard at `b7dfba9` are complete; the small follow-up commit accompanies the new review packet.

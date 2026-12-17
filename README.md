@@ -18,12 +18,12 @@
 
 Seeds Key is the front door to Seeds Exchange for anyone who already holds honest money. Instead of creating a password, you prove who you are with something you already own, and Seeds Key builds your personal **trading pocket** (pocket 1106) on your own device:
 
-| Sign in with                          | How                                                                                                             |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 🪙 **Cold Storage Coin**              | Scan the recovery-phrase QR under the seal                                                                      |
-| 🔐 **HME Vault** · activation pending | Signed QR exchange with your offline Vault phone; requires the verified Seeds signer and matching Vault release |
-| 🦊 **Your wallet**                    | MetaMask, Rabby, Coinbase Wallet or Phantom                                                                     |
-| 🔌 **Ledger**                         | Directly over USB or Bluetooth (Ethereum app)                                                                   |
+| Sign in with                          | How                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 🪙 **Cold Storage Coin**              | Scan the recovery-phrase QR under the seal                                                                                          |
+| 🔐 **HME Vault** · activation pending | Signed QR exchange with your offline Vault phone; requires the verified Seeds signer and matching Vault release                     |
+| 🦊 **Your wallet**                    | Pick any installed browser wallet by name (MetaMask, Rabby, Coinbase Wallet, Phantom…); on a phone, open Key inside your wallet app |
+| 🔌 **Ledger**                         | Directly over USB or Bluetooth (Ethereum app)                                                                                       |
 
 One sign-in sets up trading keys for **19 chain families**: TXC, ISK, Bitcoin, Litecoin, Ethereum / BNB / Base / PulseChain / HyperEVM / Avalanche C-Chain, Dogecoin, Bitcoin Cash, Zcash, XRP, TRON, Solana, Dash, Cosmos, THORChain, Cardano, Monero, Stellar, TON and Sui.
 

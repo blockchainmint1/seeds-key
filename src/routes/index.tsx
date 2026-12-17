@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
-import { Camera, CheckCircle2, ShieldCheck, Wallet } from "lucide-react";
+import { Camera, CheckCircle2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LedgerFlow } from "@/components/LedgerFlow";
+import { WalletFlow } from "@/components/WalletFlow";
 import { VaultFlow } from "@/components/VaultFlow";
 import { Page } from "@/components/SiteFooter";
 import {
@@ -14,7 +14,7 @@ import {
   type HandoffResult,
 } from "@/lib/seeds-key/manifest";
 import { pairingCode } from "@/lib/key-signin/rules";
-import { coinSignIn, hasEvm, hasSol, phraseFromQr, walletSignIn } from "@/lib/seeds-key/flows";
+import { coinSignIn, phraseFromQr } from "@/lib/seeds-key/flows";
 
 type Search = { kind?: "coin" | "wallet"; r?: string };
 
@@ -119,7 +119,7 @@ function Index() {
                   <p className="mb-5 break-words font-mono text-lg text-primary">{signer}</p>
                 )}
                 {kind === "wallet" ? (
-                  <WalletFlow m={manifest} onDone={setDone} onIdentity={setSigner} />
+                  <WalletFlow m={manifest} requestUrl={r} onDone={setDone} onIdentity={setSigner} />
                 ) : (
                   <CoinChoice m={manifest} onDone={setDone} onIdentity={setSigner} />
                 )}
@@ -169,7 +169,8 @@ function Welcome() {
             , Rabby, Coinbase,{" "}
             <a className="text-primary underline" href="https://phantom.com">
               Phantom
-            </a>
+            </a>{" "}
+            and other browser wallets; on a phone, open Seeds Key inside your wallet app
           </li>
         </ul>
       </div>
@@ -180,8 +181,8 @@ function Welcome() {
           key. Cardano and Monero keys are included too.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Stellar, TON and Sui keys are included; Seeds holds them until sending on those chains
-          is ready. Monero remains off on Seeds pending its send checks. HyperCore is not supported.
+          Stellar, TON and Sui keys are included; Seeds holds them until sending on those chains is
+          ready. Monero remains off on Seeds pending its send checks. HyperCore is not supported.
         </p>
       </div>
       <div className="panel p-5 text-sm text-muted-foreground">
@@ -356,81 +357,6 @@ function CoinFlow({
           </Button>
         )
       )}
-      {err && <Problem text={err} />}
-    </div>
-  );
-}
-
-function WalletFlow({
-  m,
-  onDone,
-  onIdentity,
-}: {
-  m: FullManifest;
-  onDone: (d: Done) => void;
-  onIdentity: (name: string) => void;
-}) {
-  const [step, setStep] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [avail, setAvail] = useState({ evm: false, sol: false });
-  const [ledgerBusy, setLedgerBusy] = useState(false);
-  useEffect(() => setAvail({ evm: hasEvm(), sol: hasSol() }), []);
-  const go = (which: "evm" | "sol") => {
-    if (ledgerBusy || step) return;
-    try {
-      validateActiveManifest(m);
-      if (m.kinds && !m.kinds.includes(which))
-        throw new Error("This request doesn't allow this wallet. Start again on Seeds.");
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Start again on Seeds.");
-      return;
-    }
-    setErr(null);
-    setStep("Connecting…");
-    walletSignIn(m, which, setStep, onIdentity)
-      .then(onDone, (e: Error) => setErr(e.message))
-      .finally(() => setStep(null));
-  };
-  return (
-    <div className="space-y-5">
-      <h1 className="text-4xl">Use your own wallet</h1>
-      <p className="text-muted-foreground">
-        Your wallet will ask for three signatures. The first two build your Seeds trading pocket on
-        this device; the third signs you in. No coins move.
-      </p>
-      {step ? (
-        <p className="text-primary">{step}</p>
-      ) : (
-        <div className="grid gap-3 [&_button]:h-auto [&_button]:min-h-12 [&_button]:whitespace-normal [&_button]:py-3">
-          <Button
-            size="lg"
-            disabled={!avail.evm || ledgerBusy || (!!m.kinds && !m.kinds.includes("evm"))}
-            onClick={() => go("evm")}
-          >
-            <Wallet /> MetaMask, Rabby, Coinbase · Ledger/Trezor through wallet
-          </Button>
-          <Button
-            size="lg"
-            variant="secondary"
-            disabled={!avail.sol || ledgerBusy || (!!m.kinds && !m.kinds.includes("sol"))}
-            onClick={() => go("sol")}
-          >
-            <Wallet /> Phantom (Solana)
-          </Button>
-          {!avail.evm && !avail.sol && (
-            <p className="text-sm text-muted-foreground">
-              No browser wallet detected. You can connect Ledger directly below.
-            </p>
-          )}
-        </div>
-      )}
-      <LedgerFlow
-        manifest={m}
-        onDone={onDone}
-        onIdentity={onIdentity}
-        disabled={!!step || ledgerBusy}
-        onBusy={setLedgerBusy}
-      />
       {err && <Problem text={err} />}
     </div>
   );
