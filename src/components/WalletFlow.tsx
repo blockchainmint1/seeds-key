@@ -73,12 +73,14 @@ function StepList({ current, active }: { current: number; active: boolean }) {
 
 function WalletButton({
   name,
+  maker,
   tag,
   icon,
   disabled,
   onClick,
 }: {
   name: string;
+  maker?: string | null;
   tag: string;
   icon: string | null;
   disabled: boolean;
@@ -96,7 +98,12 @@ function WalletButton({
       ) : (
         <Wallet className="size-7! shrink-0 text-primary" aria-hidden />
       )}
-      <span className="min-w-0 break-words">{name}</span>
+      <span className="min-w-0 break-words">
+        <span className="block">{name}</span>
+        {maker && (
+          <span className="block font-mono text-xs break-all text-muted-foreground">{maker}</span>
+        )}
+      </span>
       <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
         {tag}
       </span>
@@ -116,6 +123,10 @@ export function WalletFlow({
   onIdentity: (name: string) => void;
 }) {
   const controller = useRef<AbortController | null>(null);
+  // True from the moment the last approval is handed to Seeds: from then on Cancel is withdrawn,
+  // because "nothing was sent" would no longer be true and Seeds may be holding the sign-in.
+  const sendingRef = useRef(false);
+  const [sending, setSending] = useState(false);
   const [step, setStep] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [wallets, setWallets] = useState<FoundWallet[]>([]);
@@ -166,6 +177,11 @@ export function WalletFlow({
     walletSignIn(m, which, setStep, onIdentity, {
       ...(provider ? { ethereum: provider } : {}),
       signal: active.signal,
+      onSending: () => {
+        if (controller.current !== active) return;
+        sendingRef.current = true;
+        setSending(true);
+      },
     })
       .then(
         // A finished hand-off is always shown: Seeds may be waiting for a final confirmation.
@@ -177,12 +193,16 @@ export function WalletFlow({
       .finally(() => {
         if (controller.current === active) {
           controller.current = null;
+          sendingRef.current = false;
+          setSending(false);
           setStep(null);
         }
       });
   };
 
   const cancel = () => {
+    // Once the hand-off is on its way it is no longer ours to cancel; the result is shown instead.
+    if (sendingRef.current) return;
     controller.current?.abort();
     controller.current = null;
     setStep(null);
@@ -190,6 +210,9 @@ export function WalletFlow({
   };
 
   const none = wallets.length === 0 && !avail.evm && !avail.sol;
+  const sameName = wallets.some((a) =>
+    wallets.some((b) => a !== b && a.name.toLowerCase() === b.name.toLowerCase()),
+  );
 
   return (
     <div className="space-y-5">
@@ -199,7 +222,17 @@ export function WalletFlow({
         there are no network fees.
       </p>
       <StepList current={signatureStep(step)} active={busy} />
-      {busy ? (
+      {sending ? (
+        <div className="space-y-3">
+          <p role="status" className="text-primary">
+            Sending your sign-in to Seeds…
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Your last approval is on its way, so it can no longer be cancelled here. Stay on this
+            page for the result.
+          </p>
+        </div>
+      ) : busy ? (
         <div className="space-y-3">
           <p role="status" className="text-primary">
             {step}
@@ -225,6 +258,7 @@ export function WalletFlow({
               <WalletButton
                 key={wallet.id}
                 name={wallet.name}
+                maker={wallet.maker}
                 tag="Ethereum"
                 icon={wallet.icon}
                 disabled={ledgerBusy || !evmAllowed}
@@ -250,6 +284,13 @@ export function WalletFlow({
               />
             )}
           </div>
+          {sameName && (
+            <p role="note" className="panel border-destructive/50 p-4 text-sm">
+              Two wallets here use the same name. Check the maker ID in small type under each name
+              and pick the one you installed yourself. If you don't recognise one, remove that
+              browser extension before signing in.
+            </p>
+          )}
           {wallets.length > 0 && (
             <p className="text-sm text-muted-foreground">
               Ledger or Trezor connected through one of these wallets works too.
@@ -261,21 +302,10 @@ export function WalletFlow({
                 <Smartphone className="size-6 shrink-0 text-primary" aria-hidden />
                 <p className="min-w-0 text-sm">
                   {avail.phone
-                    ? "This browser can't reach your wallet app. Open this page inside your wallet instead — it takes one tap."
+                    ? "This browser can't reach your wallet app. Open this page inside your wallet app's own browser instead."
                     : "No wallet was found in this browser. Install your wallet's browser extension and reload this page, open this page inside your wallet app on your phone, or connect a Ledger below."}
                 </p>
               </div>
-              {avail.phone && links.apps.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {links.apps.map((app) => (
-                    <Button key={app.name} asChild size="lg" className="h-12">
-                      <a href={app.href} rel="noopener noreferrer">
-                        Open in {app.name}
-                      </a>
-                    </Button>
-                  ))}
-                </div>
-              )}
               {links.page && (
                 <div className="space-y-2">
                   <Button
@@ -298,6 +328,23 @@ export function WalletFlow({
                   <p className="text-sm text-muted-foreground">
                     Paste the link into the browser inside your wallet app. Check the match code
                     again there, then come back to your Seeds screen when you've finished.
+                  </p>
+                </div>
+              )}
+              {avail.phone && links.apps.length > 0 && (
+                <div className="space-y-2 border-t border-border pt-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {links.apps.map((app) => (
+                      <Button key={app.name} asChild variant="outline" size="lg" className="h-12">
+                        <a href={app.href} rel="noopener noreferrer">
+                          Open in {app.name}
+                        </a>
+                      </Button>
+                    ))}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    A shortcut: this button passes this sign-in link through the wallet maker's own
+                    link service to open the app. Copying the link above involves nobody else.
                   </p>
                 </div>
               )}

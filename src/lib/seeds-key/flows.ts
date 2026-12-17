@@ -81,7 +81,8 @@ export async function walletSignIn(
   which: "evm" | "sol",
   onStep: (s: string) => void,
   onIdentity: (name: string) => void = () => {},
-  options: { ethereum?: Eth; signal?: AbortSignal } = {},
+  /** onSending fires once, after the last approval and just before the hand-off is posted. */
+  options: { ethereum?: Eth; signal?: AbortSignal; onSending?: () => void } = {},
 ) {
   options.signal?.throwIfAborted();
   validateActiveManifest(manifest);
@@ -168,7 +169,11 @@ export async function walletSignIn(
         }),
       async (m) => {
         onStep("Signature 3 of 3 — signs you in on Seeds");
-        return sign(m);
+        const signature = await sign(m);
+        // A cancellation that arrived during the approval stops here, before anything is sent.
+        options.signal?.throwIfAborted();
+        options.onSending?.();
+        return signature;
       },
       options.signal,
     );

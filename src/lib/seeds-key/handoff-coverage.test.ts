@@ -91,7 +91,9 @@ describe("existing family preservation", () => {
         expect(h.body.paths).toContain("m/1852'/1815'/1106'");
         expect(h.body.paths).toContain("m/44'/128'/1106'");
         // SEEDS go-ahead 2026-11-25 (live 3387f3b) vectors, docs/hme-wallet-extra-pockets.md.
-        expect(h.body.xpubs["XLM"]).toBe("GARWV2LPPTIXJYVWMINIZHNKNUCR3FDVANOPTZXGYV3765UZKSHWV5AI");
+        expect(h.body.xpubs["XLM"]).toBe(
+          "GARWV2LPPTIXJYVWMINIZHNKNUCR3FDVANOPTZXGYV3765UZKSHWV5AI",
+        );
         expect(h.body.xpubs["SUI"]).toBe(
           "0xc103715616f6451c7d969ef90d20d1016924dad27e9c36cd3c1bd5ee5c36b8a1",
         );

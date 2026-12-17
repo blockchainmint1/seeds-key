@@ -27,6 +27,7 @@ it("keeps only a bounded name and an inline image from a wallet announcement", (
   expect(ok).toEqual({
     id: "u1",
     name: "Meta Mask",
+    maker: "io.metamask",
     icon: "data:image/svg+xml;base64,AAAA",
     provider,
   });
@@ -35,7 +36,12 @@ it("keeps only a bounded name and an inline image from a wallet announcement", (
       info: { uuid: "u2", name: "x".repeat(90), icon: "https://evil.example/a.png" },
       provider,
     }),
-  ).toMatchObject({ name: "x".repeat(40), icon: null });
+  ).toMatchObject({ name: "x".repeat(40), maker: null, icon: null });
+  // The maker ID is shown to members, so anything that isn't a plain reverse-domain is dropped.
+  for (const rdns of ["io.metamask<b>", "metamask", "io metamask", `io.${"a".repeat(90)}`, 7])
+    expect(cleanWallet({ info: { uuid: "u5", name: "MetaMask", rdns }, provider })).toMatchObject({
+      maker: null,
+    });
   expect(cleanWallet({ info: { uuid: "u3", name: "No provider" } })).toBeNull();
   expect(cleanWallet({ info: { uuid: "u4", name: "Bad" }, provider: {} })).toBeNull();
   expect(cleanWallet({ info: { uuid: "", name: "Bad" }, provider })).toBeNull();
@@ -84,19 +90,13 @@ it("explains a wallet cancellation without hiding other errors", () => {
 it("builds wallet-app links that reopen exactly this request on this Key host", () => {
   const url = keyWalletUrl(KEY, REQ);
   expect(url).toBe(`${KEY}/?kind=wallet&r=${encodeURIComponent(REQ)}`);
-  const links = Object.fromEntries(walletAppLinks(KEY, REQ).map((l) => [l.name, l.href]));
-  expect(links["MetaMask"]).toBe(
-    `https://link.metamask.io/dapp/key.seeds.honest.money/?kind=wallet&r=${encodeURIComponent(REQ)}`,
-  );
-  expect(links["Coinbase Wallet"]).toBe(
-    `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(url ?? "")}`,
-  );
-  expect(links["Trust Wallet"]).toBe(
-    `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(url ?? "")}`,
-  );
-  expect(links["Phantom"]).toBe(
-    `https://phantom.com/ul/browse/${encodeURIComponent(url ?? "")}?ref=${encodeURIComponent(KEY)}`,
-  );
+  // Only Phantom's link format is confirmed against its maker's documentation (review W2).
+  expect(walletAppLinks(KEY, REQ)).toEqual([
+    {
+      name: "Phantom",
+      href: `https://phantom.com/ul/browse/${encodeURIComponent(url ?? "")}?ref=${encodeURIComponent(KEY)}`,
+    },
+  ]);
 });
 
 it("offers no wallet-app links for a request that isn't a secure address", () => {

@@ -1,12 +1,16 @@
 /**
  * Phone hand-off: links that reopen this exact sign-in request inside a wallet app's own
- * browser, where the wallet can sign. Formats are the wallets' published ones:
- *  - MetaMask  https://link.metamask.io/dapp/{dappUrl}
+ * browser, where the wallet can sign.
+ *
+ * Only a link whose format matches the wallet maker's current documentation is offered:
  *  - Phantom   https://phantom.com/ul/browse/<url>?ref=<ref>
- *  - Coinbase  https://go.cb-w.com/dapp?cb_url=<url>
- *  - Trust     https://link.trustwallet.com/open_url?coin_id=60&url=<url>
+ * MetaMask, Coinbase Wallet and Trust Wallet links are deliberately absent (wallet-screen
+ * review W2, 2026-12-17): their formats could not be confirmed against current vendor docs.
+ * Add one back only after it has been tapped on a real phone and reopened this exact request.
+ *
  * The request address is not a secret (the match code and Seeds' final confirmation guard it),
- * but these links do pass it through the wallet maker's link service — hence the copy option.
+ * but an app link does pass it through the wallet maker's link service — so copying the link,
+ * which involves nobody else, is offered first and the Privacy page says so.
  */
 export type WalletAppLink = { name: string; href: string };
 
@@ -27,9 +31,6 @@ export function walletAppLinks(keyOrigin: string, requestUrl: string): WalletApp
   if (!url) return [];
   const enc = encodeURIComponent(url);
   return [
-    { name: "MetaMask", href: `https://link.metamask.io/dapp/${url.replace(/^https:\/\//, "")}` },
-    { name: "Coinbase Wallet", href: `https://go.cb-w.com/dapp?cb_url=${enc}` },
-    { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=60&url=${enc}` },
     {
       name: "Phantom",
       href: `https://phantom.com/ul/browse/${enc}?ref=${encodeURIComponent(new URL(keyOrigin).origin)}`,

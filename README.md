@@ -35,7 +35,7 @@ HYPE (HyperEVM, not HyperCore) and AVAX use the existing EVM key. Cardano and Mo
 - **Sealed end-to-end.** Pocket keys are encrypted to a one-time key that only Seeds can open.
 - **Match codes.** A three-digit code on both screens stops someone else from hijacking your sign-in.
 - **Same pocket every time.** The same coin or wallet always rebuilds the same pocket, and your savings account is never touched.
-- **No trackers, no third-party scripts, no outside fonts.** A strict content security policy, and it only ever talks to Seeds.
+- **No trackers, no third-party scripts, no outside fonts.** A strict content security policy, and the page itself only ever talks to Seeds. (On a phone, the optional “Open in Phantom” shortcut passes the single-use sign-in link through Phantom's link service; “Copy this page's link” avoids that.)
 - **Independent review required.** Changes must pass third-party security review before publication; hardware and coordinated sign-in checks remain release gates.
 
 > **Custody note:** once you link, Seeds holds the trading keys for pocket 1106 so it can trade instantly. Keep your savings in your own wallet.

@@ -6,18 +6,30 @@
 export type Eip1193 = {
   request: (a: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
-export type FoundWallet = { id: string; name: string; icon: string | null; provider: Eip1193 };
+export type FoundWallet = {
+  id: string;
+  name: string;
+  /** The maker's reverse-domain ID (e.g. io.metamask). Wallet-declared, so a hint, not proof. */
+  maker: string | null;
+  icon: string | null;
+  provider: Eip1193;
+};
 
 const MAX_WALLETS = 12;
 const MAX_ICON = 200_000;
 
-/** Wallet announcements are untrusted page input: keep only a bounded name and an inline image. */
+/** Wallet announcements are untrusted page input: keep only a bounded name, maker ID and inline image. */
 export function cleanWallet(detail: unknown): FoundWallet | null {
   if (!detail || typeof detail !== "object") return null;
   const { info, provider } = detail as { info?: unknown; provider?: unknown };
   if (!info || typeof info !== "object" || !provider || typeof provider !== "object") return null;
   if (typeof (provider as { request?: unknown }).request !== "function") return null;
-  const { uuid, name, icon } = info as { uuid?: unknown; name?: unknown; icon?: unknown };
+  const { uuid, name, icon, rdns } = info as {
+    uuid?: unknown;
+    name?: unknown;
+    icon?: unknown;
+    rdns?: unknown;
+  };
   if (typeof uuid !== "string" || !uuid || uuid.length > 100) return null;
   if (typeof name !== "string") return null;
   const label = name.replace(/\s+/g, " ").trim().slice(0, 40);
@@ -28,7 +40,11 @@ export function cleanWallet(detail: unknown): FoundWallet | null {
     /^data:image\/[a-z0-9.+-]+[;,]/i.test(icon)
       ? icon
       : null;
-  return { id: uuid, name: label, icon: image, provider: provider as Eip1193 };
+  const maker =
+    typeof rdns === "string" && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(rdns) && rdns.length <= 80
+      ? rdns.toLowerCase()
+      : null;
+  return { id: uuid, name: label, maker, icon: image, provider: provider as Eip1193 };
 }
 
 /** Asks installed wallets to announce themselves; returns a function that stops listening. */

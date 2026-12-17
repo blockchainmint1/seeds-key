@@ -93,6 +93,39 @@ it("EVM signs the new host-bound handoff and returns a held change without succe
   expect(base64urlnopad.decode(posted.payload).length).toBeGreaterThan(60);
 });
 
+it("reports sending only after the last approval, and never when cancelled during it", async () => {
+  const run = async (cancelOnThird: boolean) => {
+    const active = new AbortController();
+    let signed = 0;
+    const request = vi.fn(async ({ method, params }: { method: string; params?: unknown[] }) => {
+      if (method === "eth_requestAccounts") return [EVM_ADDRESS];
+      signed += 1;
+      if (cancelOnThird && signed === 3) active.abort();
+      return personalSign(new TextDecoder().decode(hex.decode(String(params?.[0]).slice(2))));
+    });
+    const fetcher = vi.fn().mockImplementation(async () => {
+      expect(onSending).toHaveBeenCalledTimes(1);
+      return Response.json({ signed_in: false, needs_confirm: true, pocket: 1106 });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const onSending = vi.fn(() => expect(signed).toBe(3));
+    const result = walletSignIn(fixture(), "evm", vi.fn(), vi.fn(), {
+      ethereum: { request },
+      signal: active.signal,
+      onSending,
+    });
+    return { result, onSending, fetcher };
+  };
+  const sent = await run(false);
+  await expect(sent.result).resolves.toMatchObject({ needsConfirm: true });
+  expect(sent.onSending).toHaveBeenCalledTimes(1);
+  expect(sent.fetcher).toHaveBeenCalledTimes(1);
+  const cancelled = await run(true);
+  await expect(cancelled.result).rejects.toThrow();
+  expect(cancelled.onSending).not.toHaveBeenCalled();
+  expect(cancelled.fetcher).not.toHaveBeenCalled();
+});
+
 it("rejects a wrong host before opening any wallet", async () => {
   const request = vi.fn();
   vi.stubGlobal("window", {

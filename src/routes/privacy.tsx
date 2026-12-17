@@ -31,6 +31,13 @@ export const Route = createFileRoute("/privacy")({
           Only to Seeds: your sign-in address, the signature, the public addresses of your trading
           pocket, and the pocket keys sealed so only Seeds can open them.
         </p>
+        <h2>Opening this page in a wallet app</h2>
+        <p>
+          On a phone, an “Open in” button reopens your sign-in link inside your wallet app, and that
+          passes the link through the wallet maker's own link service. The link is single-use,
+          expires in minutes, and is guarded by the match code and Seeds' final confirmation. If you
+          would rather nobody else sees it, use “Copy this page's link” instead.
+        </p>
         <h2>What is not</h2>
         <p>
           No analytics, no cookies, no trackers, no third-party scripts. Camera images used to read
