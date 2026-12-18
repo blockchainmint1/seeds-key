@@ -30,6 +30,8 @@ export function VaultFlow({
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const abort = useRef<AbortController | null>(null);
+  const sendingRef = useRef(false);
+  const [sending, setSending] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState<{ have: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,7 +159,10 @@ export function VaultFlow({
                   onIdentity(vaultSignerName(h));
                   setBusy(true);
                   setErr(null);
-                  submitVaultHandoff(m, h, controller.signal)
+                  submitVaultHandoff(m, h, controller.signal, () => {
+                    sendingRef.current = true;
+                    setSending(true);
+                  })
                     .then(
                       (d) => {
                         if (!controller.signal.aborted) onDone(d);
@@ -170,7 +175,11 @@ export function VaultFlow({
                       },
                     )
                     .finally(() => {
-                      if (!controller.signal.aborted) setBusy(false);
+                      if (!controller.signal.aborted) {
+                        sendingRef.current = false;
+                        setSending(false);
+                        setBusy(false);
+                      }
                     });
                   return;
                 }
@@ -194,11 +203,13 @@ export function VaultFlow({
   }, [scanning, request, m, onDone, onIdentity]);
 
   const cancel = () => {
+    if (sendingRef.current) return;
     abort.current?.abort();
     setScanning(false);
     setBusy(false);
     setProgress(null);
     onIdentity("");
+    setErr("Cancelled. Nothing was sent to Seeds.");
   };
   return (
     <div className="space-y-5">
@@ -256,7 +267,7 @@ export function VaultFlow({
               </Button>
             )
           )}
-          {(scanning || busy) && (
+          {(scanning || busy) && !sending && (
             <Button variant="outline" className="w-full" onClick={cancel}>
               <X /> Cancel
             </Button>

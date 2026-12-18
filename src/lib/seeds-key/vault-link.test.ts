@@ -278,3 +278,21 @@ describe("HME Vault link", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
+
+it("reports sending only after validation and immediately before the single POST", async () => {
+  const { m, h } = await answer();
+  const sending = vi.fn();
+  const fetcher = vi.fn(async () => {
+    expect(sending).toHaveBeenCalledTimes(1);
+    return Response.json({ signed_in: false, needs_confirm: true, pocket: 1106 });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const c = new AbortController();
+  await expect(
+    submitVaultHandoff(m, { ...h, signature: "bad" }, c.signal, sending),
+  ).rejects.toThrow();
+  expect(sending).not.toHaveBeenCalled();
+  const result = await submitVaultHandoff(m, h, c.signal, sending);
+  expect(result).toMatchObject({ needsConfirm: true, pocket: 1106 });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});

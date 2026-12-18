@@ -22,7 +22,11 @@
 
 ## Next
 
-- Real-device wallet test: MetaMask, Coinbase Wallet, Trust Wallet and Phantom on desktop, and on iPhone/Android via copy-link and Phantom's open-in-app link; MetaMask, Coinbase and Trust app links return only after each is tapped on a real phone (does the link open the request, do all three approvals repeat, does the original Seeds screen finish); publish an honest compatibility list afterwards. Not published until the auditor reviews this change.
+- Reviewed wallet release `89833d2` published 2026-12-18 02:02 UTC; published commit confirmed, live browser loaded without page errors, CSP/nonces/no-referrer/frame protection checked and reviewed wallet markers found in live scripts.
+- Cancel alignment follow-up complete in preview: Ledger/Vault withdraw Cancel at sending, Ledger disconnect after sending preserves result, pre-send cancellation/unmount safeguards retained. 197 tests pass; typecheck OK; lint has zero errors and one existing UI warning; built-output guard passed. Await independent review before publishing.
+- Ledger helper warning remains: supported recursive update fixed semver 6.3.1 to 6.3.2, but Ledger pins 7.8.5/7.7.3; current app and transport releases still pin vulnerable helpers. Await vendor-compatible fixed releases; no forced overrides. Fresh dependency scan also reports source-map-js and js-yaml advisories for separate assessment.
+
+- Real-device wallet test: MetaMask, Coinbase Wallet, Trust Wallet and Phantom on desktop, and on iPhone/Android via copy-link and Phantom's open-in-app link; MetaMask, Coinbase and Trust app links return only after each is tapped on a real phone (does the link open the request, do all three approvals repeat, does the original Seeds screen finish); publish an honest compatibility list afterwards. The reviewed wallet screen is now published; real-device compatibility checks remain open.
 
 - Current Vault compatibility APK — await its independent approval and release artifact/build-run evidence; active-verifier source work is complete, but its installed APK is not verified here.
 - Compatibility release coordination — await authorized production phone test of current reviewed builds, SEEDS final confirmation/readback and release authorization; check live headers/assets after publish. The preparation audit and built-output guard at `b7dfba9` are complete; the small follow-up commit accompanies the new review packet.

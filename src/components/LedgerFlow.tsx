@@ -33,6 +33,8 @@ export function LedgerFlow({
   const [path, setPath] = useState(DEFAULT_LEDGER_PATH);
   const [identity, setIdentity] = useState<string | null>(null);
   const [step, setStep] = useState<string | null>(null);
+  const sendingRef = useRef(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,12 +83,19 @@ export function LedgerFlow({
           onIdentity(name);
         },
         active.signal,
+        () => {
+          sendingRef.current = true;
+          setSending(true);
+          setStep("Sending your sign-in to Seeds…");
+        },
       );
       if (!active.signal.aborted) onDone(result);
     } catch (e) {
       if (!active.signal.aborted) setError(explainLedgerError(e));
     } finally {
       if (!active.signal.aborted) setStep(null);
+      sendingRef.current = false;
+      setSending(false);
       controller.current = null;
       onBusy(false);
     }
@@ -134,18 +143,24 @@ export function LedgerFlow({
           <p role="status" className="text-primary">
             {step}
           </p>
-          <Button
-            size="icon"
-            variant="outline"
-            aria-label="Cancel Ledger connection"
-            title="Cancel Ledger connection"
-            onClick={() => {
-              controller.current?.abort();
-              setStep(null);
-            }}
-          >
-            <X />
-          </Button>
+          {!sending && (
+            <Button
+              size="icon"
+              variant="outline"
+              aria-label="Cancel Ledger connection"
+              title="Cancel Ledger connection"
+              onClick={() => {
+                if (sendingRef.current) return;
+                controller.current?.abort();
+                setStep(null);
+                setError(
+                  "Cancelled. Nothing was sent to Seeds. Dismiss any request still open on your Ledger.",
+                );
+              }}
+            >
+              <X />
+            </Button>
+          )}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

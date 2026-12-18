@@ -121,6 +121,7 @@ export async function ledgerSignIn(
   onStep: (step: string) => void,
   onIdentity: (identity: string) => void,
   signal: AbortSignal,
+  onSending?: () => void,
 ) {
   validateActiveManifest(manifest);
   signal.throwIfAborted();
@@ -135,6 +136,7 @@ export async function ledgerSignIn(
   const abortClose = () => {
     void session.close();
   };
+  let sending = false;
   let stopListening = () => {};
   try {
     // Wire both cancellation sources without AbortSignal.any (absent in older Chromium).
@@ -143,9 +145,9 @@ export async function ledgerSignIn(
     signal.addEventListener("abort", abortFromCaller, { once: true });
     if (signal.aborted) abortFromCaller();
     activeSignal.throwIfAborted();
-    stopListening = session.onDisconnect(() =>
-      active.abort(new Error("Ledger disconnected. Reconnect it and start again.")),
-    );
+    stopListening = session.onDisconnect(() => {
+      if (!sending) active.abort(new Error("Ledger disconnected. Reconnect it and start again."));
+    });
     activeSignal.throwIfAborted();
     validateActiveManifest(manifest);
     onStep("Confirm your Ethereum address on Ledger…");
@@ -155,6 +157,10 @@ export async function ledgerSignIn(
     if (!address) throw new Error("Ledger returned an invalid Ethereum address.");
     return await walletSignIn(manifest, "evm", onStep, onIdentity, {
       signal: activeSignal,
+      onSending: () => {
+        sending = true;
+        onSending?.();
+      },
       ethereum: {
         async request({ method, params }) {
           activeSignal.throwIfAborted();

@@ -142,3 +142,31 @@ it("unmount aborts a pending handoff and suppresses late success", async () => {
   });
   expect(done).not.toHaveBeenCalled();
 });
+
+it("withdraws Cancel at submit and shows the held result", async () => {
+  vi.mocked(jsQR).mockReturnValue({ data: "{}" } as ReturnType<typeof jsQR>);
+  vi.mocked(readVaultResponse).mockReturnValue({
+    message: "m",
+    signature: "s",
+    body: {},
+    identity: "id",
+  });
+  let finish: (d: { signedIn: false; needsConfirm: true; pocket: number }) => void = () => {};
+  vi.mocked(submitVaultHandoff).mockImplementation((_m, _h, _signal, sending) => {
+    sending?.();
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  });
+  const done = vi.fn();
+  render(<VaultFlow m={vaultManifest()} onDone={done} onIdentity={vi.fn()} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Scan the Vault/ }));
+  });
+  expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  expect(screen.getByText("Sending your sealed trading pocket to Seeds…")).toBeInTheDocument();
+  const result = { signedIn: false as const, needsConfirm: true as const, pocket: 1106 };
+  await act(async () => finish(result));
+  expect(done).toHaveBeenCalledWith(result);
+  expect(vi.mocked(submitVaultHandoff).mock.calls[0]?.[2]?.aborted).toBe(false);
+});

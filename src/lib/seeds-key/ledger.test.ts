@@ -429,3 +429,28 @@ it("cancelling while the picker is pending closes its late session without reque
   expect(d.getAddress).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("disconnect after the final approval cannot hide Seeds' held result", async () => {
+  const d = device();
+  const caller = new AbortController();
+  const sending = vi.fn(() => d.disconnect());
+  vi.mocked(fetch).mockImplementation(async () => {
+    d.disconnect();
+    return Response.json({ signed_in: false, needs_confirm: true, pocket: 1106 });
+  });
+  const result = await ledgerSignIn(
+    fixture(),
+    d.prepared,
+    "hid",
+    DEFAULT_LEDGER_PATH,
+    vi.fn(),
+    vi.fn(),
+    caller.signal,
+    sending,
+  );
+  expect(sending).toHaveBeenCalledTimes(1);
+  expect(result).toMatchObject({ needsConfirm: true, pocket: 1106 });
+  expect(caller.signal.aborted).toBe(false);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(d.close).toHaveBeenCalledTimes(1);
+});

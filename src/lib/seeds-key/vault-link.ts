@@ -218,6 +218,7 @@ export async function submitVaultHandoff(
   m: FullManifest,
   h: VaultHandoff,
   signal?: AbortSignal,
+  onSending?: () => void,
 ): Promise<HandoffResult> {
   signal?.throwIfAborted();
   vaultRequestText(m);
@@ -228,6 +229,7 @@ export async function submitVaultHandoff(
     m,
   );
   signal?.throwIfAborted();
+  onSending?.();
   const res = await fetch(m.submit_url, {
     method: "POST",
     credentials: "omit",
